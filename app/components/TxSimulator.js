@@ -22,6 +22,61 @@ function coinSymbol(type) {
   return parts[parts.length - 1] || type
 }
 
+function normSuiAddr(s) {
+  if (!s || typeof s !== 'string') return ''
+  var hex = s.toLowerCase()
+  if (hex.indexOf('0x') === 0) hex = hex.slice(2)
+  if (!/^[0-9a-f]+$/.test(hex) || hex.length > 64) return ''
+  while (hex.length < 64) hex = '0' + hex
+  return hex
+}
+
+function addressFromOwner(owner) {
+  if (!owner) return ''
+  if (typeof owner === 'string') {
+    if (owner === 'Immutable') return ''
+    return normSuiAddr(owner)
+  }
+  if (owner.AddressOwner) return normSuiAddr(owner.AddressOwner)
+  return ''
+}
+
+function displayOwner(owner) {
+  if (!owner) return ''
+  if (typeof owner === 'string') return owner
+  if (owner.AddressOwner) return owner.AddressOwner
+  return ''
+}
+
+function senderOutflows(changes, sender) {
+  var senderNorm = normSuiAddr(sender)
+  var lost = {}
+  var gained = {}
+  for (var i = 0; i < changes.length; i++) {
+    var bc = changes[i]
+    var addr = addressFromOwner(bc.owner)
+    if (!addr || !bc.coinType) continue
+    var amt = parseInt(bc.amount, 10)
+    if (!isFinite(amt) || amt === 0) continue
+    if (addr === senderNorm && amt < 0) lost[bc.coinType] = true
+    if (addr !== senderNorm && amt > 0) {
+      if (!gained[bc.coinType]) gained[bc.coinType] = {}
+      if (!gained[bc.coinType][addr]) {
+        gained[bc.coinType][addr] = { address: displayOwner(bc.owner), amount: 0 }
+      }
+      gained[bc.coinType][addr].amount += amt
+    }
+  }
+  var rows = []
+  var coins = Object.keys(lost)
+  for (var c = 0; c < coins.length; c++) {
+    var bucket = gained[coins[c]]
+    if (!bucket) continue
+    rows.push({ coinType: coins[c], recipients: Object.keys(bucket).map(function(k) { return bucket[k] }) })
+  }
+  return rows
+}
+
 export default function TxSimulator() {
   const account = useCurrentAccount()
   const [txInput, setTxInput] = useState('')
@@ -69,6 +124,7 @@ export default function TxSimulator() {
         objectChanges: objectChanges,
         events: events,
         sender: sender,
+        outflows: senderOutflows(balanceChanges, sender),
       })
     } catch (e) {
       setError('Simulation failed: ' + ((e && e.message) || 'unknown error'))
@@ -79,8 +135,8 @@ export default function TxSimulator() {
   return (
     <div>
       <p className="tool-desc">
-        Paste a base64 transaction block to simulate it against live Sui chain state
-        before signing. Shows what moves and whether it would succeed.
+        Paste a base64 transaction block. Dry-runs it on mainnet and lists balance
+        changes. A coin that leaves the sender for another address is flagged.
       </p>
 
       {!connectedAddress && (
@@ -126,6 +182,21 @@ export default function TxSimulator() {
             {result.error && <span>{result.error}</span>}
           </div>
 
+          {result.outflows && result.outflows.length > 0 && (
+            <div className="result unknown">
+              <strong>Leaves this sender</strong>
+              {result.outflows.map(function(row) {
+                return row.recipients.map(function(rec) {
+                  return (
+                    <div key={row.coinType + rec.address}>
+                      {coinSymbol(row.coinType)} · {shortAddr(rec.address)} · {formatSui(rec.amount)}
+                    </div>
+                  )
+                })
+              })}
+            </div>
+          )}
+
           {result.gasUsed && (
             <div className="sim-section">
               <h4>Gas</h4>
@@ -154,12 +225,8 @@ export default function TxSimulator() {
               <table className="sim-table">
                 <tbody>
                   {result.balanceChanges.map(function(bc, i) {
-                    var owner = bc.owner
-                    var isSender = false
-                    if (owner) {
-                      if (typeof owner === 'string') isSender = (owner === result.sender)
-                      else if (owner.AddressOwner) isSender = (owner.AddressOwner === result.sender)
-                    }
+                    var ownerAddr = addressFromOwner(bc.owner)
+                    var isSender = ownerAddr !== '' && ownerAddr === normSuiAddr(result.sender)
                     var amount = parseInt(bc.amount)
                     var sign = amount >= 0 ? '+' : ''
                     var amountClass = amount < 0 ? 'neg' : 'pos'

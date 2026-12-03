@@ -3,8 +3,9 @@ export default function Hero() {
     <section className="hero">
       <h1>See what a transaction does before you sign it</h1>
       <p>
-        SuiShield sits between the dApp and your wallet. Every signing request
-        gets simulated against live chain state — you see what moves, then you decide.
+        Paste a domain, an address, or transaction bytes. The page checks the
+        Sui Guardians list, reads the object from mainnet, or dry-runs the
+        transaction.
       </p>
       <div className="badge">
         <span className="dot" />

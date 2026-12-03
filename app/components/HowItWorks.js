@@ -6,29 +6,29 @@ export default function HowItWorks() {
         <div className="flow-step">
           <div className="flow-num">1</div>
           <div>
-            <h4>dApp asks for a signature</h4>
-            <p>You swap, stake, mint — anything that needs signing.</p>
+            <h4>Paste the input</h4>
+            <p>A domain, a Sui address, or base64 transaction bytes plus the sender.</p>
           </div>
         </div>
         <div className="flow-step">
           <div className="flow-num">2</div>
           <div>
-            <h4>SuiShield intercepts</h4>
-            <p>The request gets simulated using Sui&rsquo;s native simulateTransaction before your wallet sees it.</p>
+            <h4>The page reads mainnet</h4>
+            <p>Domains hit the Sui Guardians list. Addresses are loaded from the network. Transactions go through devInspectTransactionBlock.</p>
           </div>
         </div>
         <div className="flow-step">
           <div className="flow-num">3</div>
           <div>
-            <h4>You see what happens</h4>
-            <p>Balance changes, object moves, contract calls — plain language, not hex.</p>
+            <h4>Read the result</h4>
+            <p>A blocklist hit, the object, or the balance changes. A coin moving from the sender to another address is marked.</p>
           </div>
         </div>
         <div className="flow-step">
           <div className="flow-num">4</div>
           <div>
-            <h4>You decide</h4>
-            <p>Approve — goes to wallet. Reject — nothing sent.</p>
+            <h4>Sign in your wallet</h4>
+            <p>This page does not submit the transaction.</p>
           </div>
         </div>
       </div>
@@ -37,7 +37,7 @@ export default function HowItWorks() {
         <div className="built-item">
           <div className="lbl">Simulation</div>
           <div className="val">
-            <a href="https://docs.sui.io/guides/developer/sui-101/simulating-refs" target="_blank" rel="noreferrer">simulateTransaction</a>
+            <a href="https://docs.sui.io/guides/developer/sui-101/simulating-refs" target="_blank" rel="noreferrer">devInspectTransactionBlock</a>
           </div>
         </div>
         <div className="built-item">
@@ -47,10 +47,8 @@ export default function HowItWorks() {
           </div>
         </div>
         <div className="built-item">
-          <div className="lbl">Wallets</div>
-          <div className="val">
-            <a href="https://docs.sui.io/standards/wallet-standard" target="_blank" rel="noreferrer">Wallet Standard</a> — any
-          </div>
+          <div className="lbl">Sender</div>
+          <div className="val">Address the dry-run is inspected as</div>
         </div>
         <div className="built-item">
           <div className="lbl">Backend</div>
